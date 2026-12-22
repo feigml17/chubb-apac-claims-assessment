@@ -21,6 +21,16 @@ npm start
 
 Open http://localhost:4200. The API listens on http://localhost:8080. Use sample reference `CLM-DEMO01` to inspect the seeded claim.
 
+## Playwright end-to-end check
+
+Requirements: Google Chrome installed. Playwright starts the Angular dev server and reuses the backend if it is already running.
+
+```powershell
+npm run test:e2e
+```
+
+The browser flow submits a claim, assigns it, requests and supplies more information, and approves it.
+
 ## Included workflow
 
 - Submit a claim with claimant, market, incident and amount details.

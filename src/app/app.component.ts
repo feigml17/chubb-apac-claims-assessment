@@ -28,10 +28,17 @@ import { Claim, ClaimApiService, ClaimStatus, NewClaim } from './claim-api.servi
           <section class="card track-card"><div class="card-heading"><div><div class="eyebrow">CLAIM STATUS</div><h2>Track your claim</h2></div><span class="step">02</span></div>
             <p class="helper">Enter your claim reference to see its current status and history.</p>
             <form class="lookup" (ngSubmit)="lookup()"><input aria-label="Claim reference" name="lookupRef" placeholder="e.g. CLM-DEMO01" [(ngModel)]="lookupRef" required><button class="secondary" type="submit">Look up</button></form>
-            @if (selected) { <div class="claim-summary"><div class="summary-top"><strong>{{selected.reference}}</strong><span class="badge" [attr.data-status]="selected.status">{{label(selected.status)}}</span></div><h3>{{selected.description}}</h3><p>{{selected.market}} · {{selected.incidentDate}} · {{money(selected.claimedAmount)}}</p>
-              @if (selected.status === 'INFORMATION_REQUESTED') { <div class="request-box"><b>More information requested</b><p>{{selected.informationRequest}}</p><form (ngSubmit)="sendResponse()"><textarea name="claimantResponse" rows="2" [(ngModel)]="claimantResponse" placeholder="Add your response" required></textarea><button class="secondary" type="submit">Send information</button></form></div> }
-              <div class="timeline"><h4>Activity</h4>@for (event of selected.history; track event.at) { <div class="event"><i></i><div><b>{{event.note}}</b><small>{{event.actor}} · {{dateTime(event.at)}}</small></div></div> }</div>
-            }</section>
+            @if (selected) {
+              <div class="claim-summary">
+                <div class="summary-top"><strong>{{selected.reference}}</strong><span class="badge" [attr.data-status]="selected.status">{{label(selected.status)}}</span></div>
+                <h3>{{selected.description}}</h3><p>{{selected.market}} · {{selected.incidentDate}} · {{money(selected.claimedAmount)}}</p>
+                @if (selected.status === 'INFORMATION_REQUESTED') {
+                  <div class="request-box"><b>More information requested</b><p>{{selected.informationRequest}}</p><form (ngSubmit)="sendResponse()"><textarea name="claimantResponse" rows="2" [(ngModel)]="claimantResponse" placeholder="Add your response" required></textarea><button class="secondary" type="submit">Send information</button></form></div>
+                }
+                <div class="timeline"><h4>Activity</h4>@for (event of selected.history; track event.at) { <div class="event"><i></i><div><b>{{event.note}}</b><small>{{event.actor}} · {{dateTime(event.at)}}</small></div></div> }</div>
+              </div>
+            }
+          </section>
         </div>
       } @else {
         <section class="staff-panel"><div class="staff-title"><div><div class="eyebrow">TEAM OVERVIEW</div><h2>Claims queue</h2><p>Review incoming claims and move each case to its next step.</p></div><button class="secondary" (click)="refresh()">↻ Refresh</button></div>

@@ -4,3 +4,5 @@ target/
 .m2repo/
 out-tsc/
 .angular/
+playwright-report/
+test-results/
