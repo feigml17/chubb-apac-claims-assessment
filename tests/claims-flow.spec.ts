@@ -81,7 +81,12 @@ test('rejection history records the officer, reason and time', async ({ page }) 
   const row = page.locator('.queue-row').filter({ hasText: reference! });
   await row.getByRole('button', { name: 'Take claim' }).click();
   await row.getByRole('button', { name: 'Reject' }).click();
-  await page.getByLabel('Reason for rejection').fill('The incident is outside the policy coverage.');
+  await row.getByRole('button', { name: 'Confirm rejection' }).click();
+  const rejectionReason = page.getByLabel('Reason for rejection');
+  await expect(page.getByText('Enter a reason before rejecting this claim.')).toBeVisible();
+  await expect(rejectionReason).toHaveAttribute('aria-invalid', 'true');
+  await expect(rejectionReason).toHaveCSS('border-color', 'rgb(181, 69, 61)');
+  await rejectionReason.fill('The incident is outside the policy coverage.');
   await page.getByRole('button', { name: 'Confirm rejection' }).click();
   await expect(row.getByText('Rejected')).toBeVisible();
   await expect(row.getByText('Alex Morgan')).toBeVisible();

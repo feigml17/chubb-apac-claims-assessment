@@ -45,3 +45,10 @@ Keep adding short entries during implementation. Record prompts and decisions ac
 - User request: Push the latest changes to GitHub.
 - Changed: Pushed the tested decision history and inline action form changes to `main` in `feigml17/chubb-apac-claims-assessment`.
 - Commit: `e5c8913590ecb2d51d22e03156a7a07da54c45ba` (`Fix claim actions and decision history`).
+
+## Empty decision reason validation
+
+- User feedback: Reported that confirming a rejection without entering a reason showed no error.
+- Diagnosed: The inline form suppresses browser-native validation. The submit handler returned for an empty or whitespace-only value without updating the UI, so no feedback appeared.
+- Changed: Added explicit blank/whitespace validation, an inline red error message, a red highlighted textarea, and `aria-invalid`/`aria-describedby` state for the staff action form. The same validation applies to information requests and approvals.
+- Verified: Playwright submits an empty rejection reason and checks the error text, invalid state and red border before completing the rejection. All 3 end-to-end tests passed.

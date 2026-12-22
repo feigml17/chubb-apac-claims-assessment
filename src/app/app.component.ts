@@ -65,7 +65,10 @@ import { Claim, ClaimApiService, ClaimStatus, NewClaim } from './claim-api.servi
           @for (claim of claims; track claim.reference) { <article class="queue-row"><div><b>{{claim.reference}}</b><small>{{claim.incidentDate}}</small></div><div>{{claim.claimantName}}<small>{{claim.claimantEmail}}</small></div><div>{{claim.market}}</div><div>{{money(claim.claimedAmount, claim.currencyCode)}}</div><div><span class="badge" [attr.data-status]="claim.status">{{label(claim.status)}}</span>@if (decisionEvent(claim); as event) { <small class="decision-meta">{{event.actor}} · {{dateTime(event.at)}}</small> }</div><div class="actions">
             @if (claim.status === 'SUBMITTED') { <button class="tiny primary" (click)="assign(claim)">Take claim</button> }
             @if (claim.status === 'IN_REVIEW') { <button class="tiny secondary" (click)="startAction(claim,'info')">Request info</button><button class="tiny primary" (click)="startAction(claim,'approve')">Approve</button><button class="tiny danger" (click)="startAction(claim,'reject')">Reject</button> }
-            @if (activeAction?.reference === claim.reference) { <form class="staff-action-form" (ngSubmit)="submitAction(claim)"><label>{{actionPrompt}}<textarea name="staffActionText" rows="2" [(ngModel)]="activeAction!.text" required maxlength="1000"></textarea></label><div class="staff-action-buttons"><button class="tiny primary" type="submit">{{actionSubmitLabel}}</button><button class="tiny secondary" type="button" (click)="activeAction = undefined">Cancel</button></div></form> }
+            @if (activeAction?.reference === claim.reference) { <form #staffActionForm="ngForm" class="staff-action-form" novalidate (ngSubmit)="submitAction(claim)"><label [class.field-invalid]="(staffActionText.invalid && staffActionForm.submitted) || actionFieldError">{{actionPrompt}}
+              <textarea #staffActionText="ngModel" name="staffActionText" rows="2" [(ngModel)]="activeAction!.text" (ngModelChange)="actionFieldError = false" required maxlength="1000" [attr.aria-invalid]="(staffActionText.invalid && staffActionForm.submitted) || actionFieldError" [attr.aria-describedby]="(staffActionText.invalid && staffActionForm.submitted) || actionFieldError ? 'staff-action-error' : null"></textarea>
+              @if ((staffActionText.invalid && staffActionForm.submitted) || actionFieldError) { <small class="field-error" id="staff-action-error" role="alert">{{actionErrorMessage}}</small> }
+            </label><div class="staff-action-buttons"><button class="tiny primary" type="submit">{{actionSubmitLabel}}</button><button class="tiny secondary" type="button" (click)="activeAction = undefined; actionFieldError = false">Cancel</button></div></form> }
             @if (claim.status === 'INFORMATION_REQUESTED') { <span class="waiting">Waiting for claimant</span> }
             @if (claim.status === 'APPROVED' || claim.status === 'REJECTED') { <span class="waiting">Decision recorded</span> }
           </div></article> } @empty { <p class="empty">No claims yet. Refresh to load the queue.</p> }
@@ -84,6 +87,7 @@ export class AppComponent {
   lookupRef = '';
   claimantResponse = '';
   activeAction?: { reference: string; type: 'info' | 'approve' | 'reject'; text: string };
+  actionFieldError = false;
   busy = false;
   message = '';
   messageIsError = false;
@@ -140,11 +144,21 @@ export class AppComponent {
   }
   startAction(claim: Claim, type: 'info' | 'approve' | 'reject'): void {
     this.activeAction = { reference: claim.reference, type, text: '' };
+    this.actionFieldError = false;
+  }
+  get actionErrorMessage(): string {
+    if (this.activeAction?.type === 'info') return 'Enter the information needed from the claimant.';
+    return this.activeAction?.type === 'approve' ? 'Enter a reason before approving this claim.' : 'Enter a reason before rejecting this claim.';
   }
   submitAction(claim: Claim): void {
     const action = this.activeAction;
     const text = action?.text.trim();
-    if (!action || action.reference !== claim.reference || !text) return;
+    if (!action || action.reference !== claim.reference) return;
+    if (!text) {
+      this.actionFieldError = true;
+      return;
+    }
+    this.actionFieldError = false;
     if (action.type === 'info') {
       this.run(this.api.requestInfo(claim.reference, this.officer, text), 'Information request sent.', () => this.activeAction = undefined);
     } else {
