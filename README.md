@@ -34,7 +34,7 @@ The browser flow submits a claim, assigns it, requests and supplies more informa
 ## Included workflow
 
 - Submit a claim with claimant, market, incident and amount details.
-- View a claim by its reference and inspect its event history.
+- View a claim by its reference and inspect its event history, including the decision, reason, officer and timestamp for approvals and rejections.
 - Staff can take a submitted claim, request information, and approve or reject a claim in review.
 - Claimants can respond to an information request.
 - Staff queue shows open count, claimed amount exposure, market, status and next action.

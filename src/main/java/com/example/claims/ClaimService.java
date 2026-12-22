@@ -72,7 +72,8 @@ public class ClaimService {
         Claim claim = get(reference);
         requireStatus(claim, Claim.Status.IN_REVIEW);
         claim.status = decision;
-        event(claim, action.reason(), action.officer());
+        String actionLabel = decision == Claim.Status.APPROVED ? "Claim approved" : "Claim rejected";
+        event(claim, actionLabel + ": " + action.reason(), action.officer());
         return claim;
     }
 

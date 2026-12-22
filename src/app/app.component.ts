@@ -62,9 +62,10 @@ import { Claim, ClaimApiService, ClaimStatus, NewClaim } from './claim-api.servi
         <section class="staff-panel"><div class="staff-title"><div><div class="eyebrow">TEAM OVERVIEW</div><h2>Claims queue</h2><p>Review incoming claims and move each case to its next step.</p></div><button class="secondary" (click)="refresh()">↻ Refresh</button></div>
           <div class="metrics"><div class="metric"><span>Open claims</span><b>{{openCount}}</b></div><div class="metric"><span>Claimed exposure by currency</span><b class="metric-currencies">{{exposureSummary}}</b></div><div class="metric"><span>Awaiting information</span><b>{{infoCount}}</b></div></div>
           <div class="queue-head"><span>CLAIM</span><span>CLAIMANT</span><span>MARKET</span><span>AMOUNT</span><span>STATUS</span><span>NEXT ACTION</span></div>
-          @for (claim of claims; track claim.reference) { <article class="queue-row"><div><b>{{claim.reference}}</b><small>{{claim.incidentDate}}</small></div><div>{{claim.claimantName}}<small>{{claim.claimantEmail}}</small></div><div>{{claim.market}}</div><div>{{money(claim.claimedAmount, claim.currencyCode)}}</div><div><span class="badge" [attr.data-status]="claim.status">{{label(claim.status)}}</span></div><div class="actions">
+          @for (claim of claims; track claim.reference) { <article class="queue-row"><div><b>{{claim.reference}}</b><small>{{claim.incidentDate}}</small></div><div>{{claim.claimantName}}<small>{{claim.claimantEmail}}</small></div><div>{{claim.market}}</div><div>{{money(claim.claimedAmount, claim.currencyCode)}}</div><div><span class="badge" [attr.data-status]="claim.status">{{label(claim.status)}}</span>@if (decisionEvent(claim); as event) { <small class="decision-meta">{{event.actor}} · {{dateTime(event.at)}}</small> }</div><div class="actions">
             @if (claim.status === 'SUBMITTED') { <button class="tiny primary" (click)="assign(claim)">Take claim</button> }
-            @if (claim.status === 'IN_REVIEW') { <button class="tiny secondary" (click)="requestInfo(claim)">Request info</button><button class="tiny primary" (click)="decide(claim,'approve')">Approve</button><button class="tiny danger" (click)="decide(claim,'reject')">Reject</button> }
+            @if (claim.status === 'IN_REVIEW') { <button class="tiny secondary" (click)="startAction(claim,'info')">Request info</button><button class="tiny primary" (click)="startAction(claim,'approve')">Approve</button><button class="tiny danger" (click)="startAction(claim,'reject')">Reject</button> }
+            @if (activeAction?.reference === claim.reference) { <form class="staff-action-form" (ngSubmit)="submitAction(claim)"><label>{{actionPrompt}}<textarea name="staffActionText" rows="2" [(ngModel)]="activeAction!.text" required maxlength="1000"></textarea></label><div class="staff-action-buttons"><button class="tiny primary" type="submit">{{actionSubmitLabel}}</button><button class="tiny secondary" type="button" (click)="activeAction = undefined">Cancel</button></div></form> }
             @if (claim.status === 'INFORMATION_REQUESTED') { <span class="waiting">Waiting for claimant</span> }
             @if (claim.status === 'APPROVED' || claim.status === 'REJECTED') { <span class="waiting">Decision recorded</span> }
           </div></article> } @empty { <p class="empty">No claims yet. Refresh to load the queue.</p> }
@@ -82,6 +83,7 @@ export class AppComponent {
   selected?: Claim;
   lookupRef = '';
   claimantResponse = '';
+  activeAction?: { reference: string; type: 'info' | 'approve' | 'reject'; text: string };
   busy = false;
   message = '';
   messageIsError = false;
@@ -127,11 +129,33 @@ export class AppComponent {
   }
   lookup(): void { this.api.get(this.lookupRef.trim()).subscribe({ next: claim => { this.selected = claim; this.message = ''; this.messageIsError = false; }, error: () => { this.selected = undefined; this.message = 'No claim found for that reference.'; this.messageIsError = true; } }); }
   assign(claim: Claim): void { this.run(this.api.assign(claim.reference, this.officer), 'Claim assigned to you.'); }
-  requestInfo(claim: Claim): void { const question = window.prompt('What information should the claimant provide?'); if (question?.trim()) this.run(this.api.requestInfo(claim.reference, this.officer, question.trim()), 'Information request sent.'); }
-  decide(claim: Claim, decision: 'approve' | 'reject'): void { const reason = window.prompt(`Reason for ${decision}?`); if (reason?.trim()) this.run(this.api.decide(claim.reference, this.officer, reason.trim(), decision), `Claim ${decision}d.`); }
+  get actionPrompt(): string {
+    if (this.activeAction?.type === 'info') return 'What information should the claimant provide?';
+    if (this.activeAction?.type === 'approve') return 'Reason for approval';
+    return 'Reason for rejection';
+  }
+  get actionSubmitLabel(): string {
+    if (this.activeAction?.type === 'info') return 'Send request';
+    return this.activeAction?.type === 'approve' ? 'Confirm approval' : 'Confirm rejection';
+  }
+  startAction(claim: Claim, type: 'info' | 'approve' | 'reject'): void {
+    this.activeAction = { reference: claim.reference, type, text: '' };
+  }
+  submitAction(claim: Claim): void {
+    const action = this.activeAction;
+    const text = action?.text.trim();
+    if (!action || action.reference !== claim.reference || !text) return;
+    if (action.type === 'info') {
+      this.run(this.api.requestInfo(claim.reference, this.officer, text), 'Information request sent.', () => this.activeAction = undefined);
+    } else {
+      const decision = action.type;
+      this.run(this.api.decide(claim.reference, this.officer, text, decision), `Claim ${decision === 'approve' ? 'approved' : 'rejected'}.`, () => this.activeAction = undefined);
+    }
+  }
   sendResponse(): void { if (!this.selected) return; this.run(this.api.respond(this.selected.reference, this.claimantResponse), 'Additional information sent.'); this.claimantResponse = ''; }
-  private run(request: import('rxjs').Observable<Claim>, success: string): void { request.subscribe({ next: () => { this.message = success; this.messageIsError = false; this.refresh(); if (this.selected) this.lookup(); }, error: err => { this.message = err?.error?.detail ?? 'That action could not be completed.'; this.messageIsError = true; } }); }
+  private run(request: import('rxjs').Observable<Claim>, success: string, onSuccess?: () => void): void { request.subscribe({ next: () => { onSuccess?.(); this.message = success; this.messageIsError = false; this.refresh(); if (this.selected) this.lookup(); }, error: err => { this.message = err?.error?.detail ?? 'That action could not be completed.'; this.messageIsError = true; } }); }
   label(status: ClaimStatus): string { return ({ SUBMITTED: 'Submitted', IN_REVIEW: 'In review', INFORMATION_REQUESTED: 'Info requested', APPROVED: 'Approved', REJECTED: 'Rejected' })[status]; }
+  decisionEvent(claim: Claim) { return [...claim.history].reverse().find(event => event.status === 'APPROVED' || event.status === 'REJECTED'); }
   money(amount: number, currency = 'SGD'): string {
     return new Intl.NumberFormat('en', { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: currency === 'IDR' ? 0 : 2 }).format(amount);
   }

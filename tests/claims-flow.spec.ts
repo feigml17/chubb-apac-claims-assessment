@@ -38,8 +38,9 @@ test('claimant and officer can complete the information request flow', async ({ 
   await row.getByRole('button', { name: 'Take claim' }).click();
   await expect(row.getByText('In review')).toBeVisible();
 
-  page.once('dialog', dialog => dialog.accept('Please provide the repair estimate.'));
   await row.getByRole('button', { name: 'Request info' }).click();
+  await page.getByLabel('What information should the claimant provide?').fill('Please provide the repair estimate.');
+  await page.getByRole('button', { name: 'Send request' }).click();
   await expect(row.getByText('Info requested')).toBeVisible();
 
   await page.getByRole('button', { name: 'Claimant portal' }).click();
@@ -52,7 +53,42 @@ test('claimant and officer can complete the information request flow', async ({ 
   await page.getByRole('button', { name: 'Claims workspace' }).click();
   const reviewedRow = page.locator('.queue-row').filter({ hasText: reference! });
   await expect(reviewedRow.getByText('In review')).toBeVisible();
-  page.once('dialog', dialog => dialog.accept('Estimate reviewed and accepted.'));
   await reviewedRow.getByRole('button', { name: 'Approve' }).click();
+  await page.getByLabel('Reason for approval').fill('Estimate reviewed and accepted.');
+  await page.getByRole('button', { name: 'Confirm approval' }).click();
   await expect(reviewedRow.getByText('Approved')).toBeVisible();
+  await expect(reviewedRow.getByText('Alex Morgan')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Claimant portal' }).click();
+  await page.getByRole('textbox', { name: 'Claim reference' }).fill(reference!);
+  await page.getByRole('button', { name: 'Look up' }).click();
+  await expect(page.locator('.timeline')).toContainText('Claim approved: Estimate reviewed and accepted.');
+  await expect(page.locator('.timeline')).toContainText('Alex Morgan');
+});
+
+test('rejection history records the officer, reason and time', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Your name').fill('Rejection History Claimant');
+  await page.getByLabel('Email address').fill('reject-history@example.com');
+  await page.getByLabel('Incident date').fill('2026-12-18');
+  await page.getByLabel('What happened?').fill('Test claim for rejection history.');
+  await page.getByLabel('Estimated amount (SGD)').fill('400');
+  await page.getByRole('button', { name: /Submit claim/ }).click();
+  const reference = (await page.getByRole('status').innerText()).match(/CLM-[A-F0-9]{8}/)?.[0];
+  expect(reference).toBeTruthy();
+
+  await page.getByRole('button', { name: 'Claims workspace' }).click();
+  const row = page.locator('.queue-row').filter({ hasText: reference! });
+  await row.getByRole('button', { name: 'Take claim' }).click();
+  await row.getByRole('button', { name: 'Reject' }).click();
+  await page.getByLabel('Reason for rejection').fill('The incident is outside the policy coverage.');
+  await page.getByRole('button', { name: 'Confirm rejection' }).click();
+  await expect(row.getByText('Rejected')).toBeVisible();
+  await expect(row.getByText('Alex Morgan')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Claimant portal' }).click();
+  await page.getByRole('textbox', { name: 'Claim reference' }).fill(reference!);
+  await page.getByRole('button', { name: 'Look up' }).click();
+  await expect(page.locator('.timeline')).toContainText('Claim rejected: The incident is outside the policy coverage.');
+  await expect(page.locator('.timeline')).toContainText('Alex Morgan');
 });
