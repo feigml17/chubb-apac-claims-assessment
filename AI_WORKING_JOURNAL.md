@@ -18,3 +18,10 @@ Keep adding short entries during implementation. Record prompts and decisions ac
 - Observed: The first browser run could not submit a claim because the UI used `127.0.0.1:4200`, while the API CORS setting allowed only `localhost:4200`.
 - Changed: Allowed both local development origins in the API controller.
 - Verified: `npm run build` completed, and `npm run test:e2e` passed the browser flow for submission, assignment, information request, claimant response, and approval.
+
+## Market currency and form validation
+
+- User feedback: The estimated amount stayed in SGD when the Thailand market was selected, and invalid fields needed a visible red state.
+- Changed: The API derives currency from the selected market (SGD, HKD, AUD, MYR, THB or IDR). The Angular form updates its label and formats claim amounts accordingly. Open exposure is grouped by currency instead of adding unlike currencies together.
+- Changed: Added field-level required/email/positive-amount errors, red borders, and accessible `aria-invalid` and `aria-describedby` attributes.
+- Verified: Angular build passed; Playwright passed both the market/error-state test and the end-to-end claim lifecycle.

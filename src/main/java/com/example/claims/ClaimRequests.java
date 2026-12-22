@@ -10,7 +10,7 @@ public final class ClaimRequests {
     public record CreateClaim(
             @NotBlank String claimantName,
             @Email @NotBlank String claimantEmail,
-            @NotBlank String market,
+            @NotBlank @Pattern(regexp = "Singapore|Hong Kong|Australia|Malaysia|Thailand|Indonesia") String market,
             @NotNull @PastOrPresent LocalDate incidentDate,
             @NotBlank @Size(max = 2000) String description,
             @NotNull @DecimalMin("0.01") BigDecimal claimedAmount) {}

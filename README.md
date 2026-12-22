@@ -38,6 +38,8 @@ The browser flow submits a claim, assigns it, requests and supplies more informa
 - Staff can take a submitted claim, request information, and approve or reject a claim in review.
 - Claimants can respond to an information request.
 - Staff queue shows open count, claimed amount exposure, market, status and next action.
+- The selected market determines its display currency: SGD, HKD, AUD, MYR, THB or IDR. Exposure totals stay grouped by currency; no exchange-rate conversion is implied.
+- Required fields, email format and positive amount are validated with inline red errors and highlighted controls.
 
 ## Design decisions
 
@@ -64,4 +66,4 @@ Invalid transitions return HTTP 409. Request field validation is handled at the 
 
 ## Next steps with more time
 
-Add durable persistence and migrations, authenticated role-based access, market/currency-aware money handling, a real notification consumer, API integration tests, and an OpenAPI contract. Replace browser prompts with accessible dialog forms and add pagination/filtering for the staff queue.
+Add durable persistence and migrations, authenticated role-based access, exchange-rate-aware reporting, a real notification consumer, API integration tests, and an OpenAPI contract. Replace browser prompts with accessible dialog forms and add pagination/filtering for the staff queue.

@@ -1,5 +1,19 @@
 import { test, expect } from '@playwright/test';
 
+test('market selects the matching currency and invalid fields are highlighted', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Market').selectOption('Thailand');
+
+  const amount = page.getByLabel('Estimated amount (THB)');
+  await expect(amount).toBeVisible();
+  await page.getByRole('button', { name: /Submit claim/ }).click();
+
+  await expect(page.getByRole('status')).toContainText('Please fix the highlighted fields');
+  await expect(amount).toHaveAttribute('aria-invalid', 'true');
+  await expect(amount).toHaveCSS('border-color', 'rgb(181, 69, 61)');
+  await expect(page.getByText('Enter your name.')).toBeVisible();
+});
+
 test('claimant and officer can complete the information request flow', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Report an incident' })).toBeVisible();

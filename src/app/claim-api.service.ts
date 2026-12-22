@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 export type ClaimStatus = 'SUBMITTED' | 'IN_REVIEW' | 'INFORMATION_REQUESTED' | 'APPROVED' | 'REJECTED';
 export interface ClaimEvent { status: ClaimStatus; note: string; actor: string; at: string; }
 export interface Claim {
-  reference: string; claimantName: string; claimantEmail: string; market: string; incidentDate: string;
+  reference: string; claimantName: string; claimantEmail: string; market: string; currencyCode: string; incidentDate: string;
   description: string; claimedAmount: number; assignedOfficer?: string; status: ClaimStatus;
   informationRequest?: string; claimantResponse?: string; submittedAt: string; history: ClaimEvent[];
 }
