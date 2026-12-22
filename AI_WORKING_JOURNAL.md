@@ -25,3 +25,23 @@ Keep adding short entries during implementation. Record prompts and decisions ac
 - Changed: The API derives currency from the selected market (SGD, HKD, AUD, MYR, THB or IDR). The Angular form updates its label and formats claim amounts accordingly. Open exposure is grouped by currency instead of adding unlike currencies together.
 - Changed: Added field-level required/email/positive-amount errors, red borders, and accessible `aria-invalid` and `aria-describedby` attributes.
 - Verified: Angular build passed; Playwright passed both the market/error-state test and the end-to-end claim lifecycle.
+
+## Decision history
+
+- User feedback: Asked whether the system records who approves or rejects a claim and said the history should show it.
+- Reviewed: The API already stored events with actor and timestamp, and claim tracking rendered the timeline. Decision events only showed the reason as their note, so the action itself was not explicit. The staff queue also did not surface the officer or decision time.
+- Changed: Approval and rejection events now state the decision and reason. The claims workspace shows the officer and timestamp for completed decisions; claim tracking shows the full event with its actor and timestamp.
+- Verified: Playwright passed approval and rejection history checks, including decision reason, officer and timestamp.
+
+## Claim action forms
+
+- User feedback: Reported that Request info, Approve and Reject were not functioning.
+- Diagnosed: The controls called JavaScript `prompt()`. The in-app browser does not support prompts; its console reported `prompt() is not supported`, so each click failed before reaching the API.
+- Changed: Replaced browser prompts with inline forms in the claims workspace. Each form collects the question or decision reason and provides submit and cancel buttons. Corrected the rejection success message as well.
+- Verified: In the live UI, all three actions opened their corresponding forms with no browser dialog. Playwright passed all three tests, covering validation, the information request and approval flow, and rejection history.
+
+## GitHub update
+
+- User request: Push the latest changes to GitHub.
+- Changed: Pushed the tested decision history and inline action form changes to `main` in `feigml17/chubb-apac-claims-assessment`.
+- Commit: `e5c8913590ecb2d51d22e03156a7a07da54c45ba` (`Fix claim actions and decision history`).
